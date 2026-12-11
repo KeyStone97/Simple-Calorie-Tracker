@@ -398,7 +398,7 @@ let S;try{S=JSON.parse($('state').textContent)}catch(e){S={}}
 S={goal:2000,unit:'lb',foods:[],log:{},weights:[],...S};
 let LS=null;try{LS=JSON.parse(localStorage.getItem('calTracker')||'null')}catch(e){}
 const isEmpty=s=>!s.foods.length&&!s.weights.length&&!Object.keys(s.log).length;
-if(isEmpty(S)&&LS&&!isEmpty(LS))S={...S,...LS};
+if(isEmpty(S)&&LS&&typeof LS==="object")S={...S,...LS};
 
 const goalFor=d=>{let g=S.goal;const h=S.goalHist||[];if(h.length){g=h[0].goal;for(const x of h)if(x.from<=d)g=x.goal}return g};
 S.foods.forEach(f=>{if(f.emoji&&!EMOJI.includes(f.emoji))delete f.emoji});
