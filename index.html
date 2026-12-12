@@ -228,10 +228,12 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--row);border:
  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addT">
   <div class="sh"><h3 id="addT">Add food</h3><button class="x" data-close aria-label="Close">×</button></div>
   <div class="f"><label class="lbl" for="aMeal" style="margin:0">Meal</label><select id="aMeal"></select></div>
+  <div class="f"><div class="lbl" style="margin:0">Quantity</div><div class="qty"><button type="button" class="qb" data-qs="-1" data-qt="aQty" aria-label="Less">−</button><input id="aQty" type="number" inputmode="decimal" min="0.25" step="any" value="1" aria-label="Quantity"><button type="button" class="qb" data-qs="1" data-qt="aQty" aria-label="More">+</button></div><small class="hint" id="aQtyHint" style="margin:0">Multiplies the calories of whatever you add next.</small></div>
   <form class="f" id="addForm">
    <div class="lbl" style="margin:0">New food</div>
    <input id="fName" placeholder="Food name" aria-label="Food name" autocomplete="off" required>
-   <div class="f2"><input id="fServ" placeholder="Serving (optional), e.g. 1 cup" aria-label="Serving"><input id="fCal" type="number" inputmode="numeric" min="0" max="20000" placeholder="Calories" aria-label="Calories" required></div>
+   <div class="f2"><input id="fServ" placeholder="Serving (optional), e.g. 1 cup" aria-label="Serving"><input id="fCal" type="number" inputmode="numeric" min="0" max="20000" placeholder="Calories" aria-label="Calories per serving" required></div>
+   <small class="hint" id="aTot" style="margin:0"></small>
    <label class="chk"><input type="checkbox" id="fSave" checked> Save to my foods</label>
    <button class="btn">Add</button>
   </form>
@@ -246,7 +248,9 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--row);border:
   <div class="sh"><h3 id="editT">Edit entry</h3><button class="x" data-close aria-label="Close">×</button></div>
   <form class="f" id="editForm">
    <input id="eName" aria-label="Food name" required>
-   <div class="f2"><input id="eServ" placeholder="Serving (optional)" aria-label="Serving"><input id="eCal" type="number" inputmode="numeric" min="0" max="20000" aria-label="Calories" required></div>
+   <div class="f2"><input id="eServ" placeholder="Serving (optional)" aria-label="Serving"><input id="eCal" type="number" inputmode="numeric" min="0" max="20000" aria-label="Calories per serving" required></div>
+   <div class="lbl" style="margin:0">Quantity</div><div class="qty"><button type="button" class="qb" data-qs="-1" data-qt="eQty" aria-label="Less">−</button><input id="eQty" type="number" inputmode="decimal" min="0.25" step="any" value="1" aria-label="Quantity"><button type="button" class="qb" data-qs="1" data-qt="eQty" aria-label="More">+</button></div>
+   <small class="hint" id="eTot" style="margin:0"></small>
    <select id="eMeal" aria-label="Meal"></select>
    <button class="btn">Save</button>
    <button type="button" class="btn del" id="eDel">Delete entry</button>
@@ -346,6 +350,9 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--row);border:
 .agree{color:var(--ink);font-weight:600}
 .obun{display:flex;align-items:center;gap:12px}.obun>span{width:5em;color:var(--mut);font-weight:600}.unit.obu{margin:0}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.qty{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;max-width:260px}
+.qty input{text-align:center;font-weight:600;font-size:18px}
+.qb{min-height:46px;border:1.5px solid var(--line);background:var(--row);border-radius:10px;font-size:24px;line-height:1;cursor:pointer;color:var(--green);font-weight:600}
 </style>
 <div class="back ob" id="obBack" hidden>
  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="obT">
@@ -469,7 +476,7 @@ function render(){
   const es=entries.filter(e=>mealOf(e)===m),tot=es.reduce((a,e)=>a+e.cal,0);
   const op=openMeals.has(m);
   return `<div class="meal"><div class="mh"><button class="mt" data-tog="${m}" aria-expanded="${op}"><span class="cv" aria-hidden="true">›</span><span class="mn">${m.toUpperCase()}</span><small>${es.length?es.length+(es.length>1?' items':' item'):''}</small></button><button class="add" data-addmeal="${m}" aria-label="Add to ${m}">+</button><span class="tot">${es.length?fc(tot):'0'}</span></div>`
-   +(!op?'':es.length?`<div class="items">${es.map(e=>`<div class="sw"><button class="swd" data-swdel="e:${esc(e.id)}" tabindex="-1">Delete</button><button class="it" data-edit="${esc(e.id)}">${av(e.name)}<span class="n"><span>${esc(e.name)}</span><small>${esc(e.serv||'')}</small></span><span class="c">${fc(e.cal)}</span><span class="ch" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'<div class="empty">No foods logged yet.</div>')+'</div>';
+   +(!op?'':es.length?`<div class="items">${es.map(e=>`<div class="sw"><button class="swd" data-swdel="e:${esc(e.id)}" tabindex="-1">Delete</button><button class="it" data-edit="${esc(e.id)}">${av(e.name)}<span class="n"><span>${esc(e.name)}</span><small>${esc(qLine(e))}</small></span><span class="c">${fc(e.cal)}</span><span class="ch" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'<div class="empty">No foods logged yet.</div>')+'</div>';
  }).join('');
  renderFoods();renderPick();renderWeight();
 }
@@ -481,7 +488,7 @@ function renderFoods(){
 }
 function renderPick(){
  const fl=sortedFoods($('aSearch').value).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name));
- $('pick').innerHTML=fl.length?fl.map(f=>`<li><button class="it" data-log="${esc(f.id)}">${av(f.name)}<span class="n"><span>${esc(f.name)}</span><small>${esc(f.serv||'')}</small></span><span class="c">${fc(f.cal)}</span><span class="ch" aria-hidden="true">+</span></button></li>`).join(''):`<li class="empty">${S.foods.length?'No saved foods match.':'No saved foods yet.'}</li>`;
+ $('pick').innerHTML=fl.length?fl.map(f=>`<li><button class="it" data-log="${esc(f.id)}">${av(f.name)}<span class="n"><span>${esc(f.name)}</span><small>${esc(getQ('aQty')!==1?qLine({qty:getQ('aQty'),serv:f.serv}):(f.serv||''))}</small></span><span class="c">${fc(f.cal*getQ('aQty'))}</span><span class="ch" aria-hidden="true">+</span></button></li>`).join(''):`<li class="empty">${S.foods.length?'No saved foods match.':'No saved foods yet.'}</li>`;
 }
 
 let wAll=false;try{wAll=sessionStorage.getItem('calWAll')==='1'}catch(e){}
@@ -555,14 +562,23 @@ function open(id){$(id).hidden=false;document.body.style.overflow='hidden'}
 function closeAll(){document.querySelectorAll('.back:not(.ob)').forEach(b=>b.hidden=true);document.body.style.overflow=''}
 function openAdd(meal){
  $('aMeal').innerHTML=opts(meal||mealByHour(new Date().getHours()));
- $('aSearch').value='';renderPick();open('addBack');
+ $('aQty').value='1';$('aTot').textContent='';$('aSearch').value='';renderPick();open('addBack');
 }
 document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',e=>{if(e.target===b||e.target.closest('[data-close]'))closeAll()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 
-function logFood(name,cal,serv,meal){
- const e={id:uid(),name,cal,meal,t:day===today()?new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''};
+const fq=q=>String(Math.round(q*100)/100);
+const getQ=id=>{const v=+$(id).value;return v>0?v:1};
+const stepQ=(v,d)=>d>0?(v<0.5?0.5:v<1?1:Math.floor(v)+1):(v>1?Math.ceil(v)-1:v>0.5?0.5:0.25);
+const qLine=e=>{const q=e.qty&&e.qty!==1?fq(e.qty):'';return q?(e.serv?q+' × '+e.serv:'× '+q):(e.serv||'')};
+function updTot(){const q=getQ('aQty'),c=+$('fCal').value;$('aTot').textContent=c>0&&q!==1?'Total: '+fq(q)+' × '+fmt(c)+' = '+fmt(c*q)+' '+CU():'';const r=findEntry(editId);const ec=+$('eCal').value,eq=getQ('eQty');$('eTot').textContent=r&&ec>=0?'Total: '+fmt(ec*eq)+' '+CU():''}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qs]');if(!b)return;const i=$(b.dataset.qt);i.value=fq(stepQ(getQ(b.dataset.qt),+b.dataset.qs));updTot();if(b.dataset.qt==='aQty')renderPick()});
+['aQty','fCal','eQty','eCal'].forEach(i=>$(i).addEventListener('input',()=>{updTot();if(i==='aQty')renderPick()}));
+function logFood(name,cal,serv,meal,qty){
+ qty=qty>0?qty:1;
+ const e={id:uid(),name,cal:Math.round(cal*qty),per:cal,meal,t:day===today()?new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''};
  if(serv)e.serv=serv;
+ if(qty!==1)e.qty=qty;
  (S.log[day]=S.log[day]||[]).push(e);return e;
 }
 
@@ -570,7 +586,7 @@ $('addForm').addEventListener('submit',e=>{
  e.preventDefault();
  const name=$('fName').value.trim(),cal=inC($('fCal').value),serv=$('fServ').value.trim(),meal=$('aMeal').value;
  if(!name||!(cal>=0))return;
- logFood(name,cal,serv,meal);
+ logFood(name,cal,serv,meal,getQ('aQty'));
  if($('fSave').checked){
   const ex=S.foods.find(f=>f.name.toLowerCase()===name.toLowerCase());
   if(ex){ex.cal=cal;if(serv)ex.serv=serv;ex.uses=(ex.uses||0)+1}else S.foods.push({id:uid(),name,cal,serv,uses:1});
@@ -594,13 +610,13 @@ document.addEventListener('click',e=>{
  else if(b.dataset.addmeal)openAdd(b.dataset.addmeal);
  else if(b.dataset.log){
   const f=S.foods.find(f=>f.id===b.dataset.log);if(!f)return;
-  const meal=$('aMeal').value,en=logFood(f.name,f.cal,f.serv,meal),d=day;f.uses=(f.uses||0)+1;
+  const meal=$('aMeal').value,en=logFood(f.name,f.cal,f.serv,meal,getQ('aQty')),d=day;f.uses=(f.uses||0)+1;
   openM(meal);closeAll();show('diary');render();save();
   toast('Added '+f.name+' to '+meal,()=>{S.log[d]=S.log[d].filter(x=>x.id!==en.id);if(!S.log[d].length)delete S.log[d];f.uses--});
  }
  else if(b.dataset.edit){
   const r=findEntry(b.dataset.edit);if(!r)return;editId=r.e.id;
-  $('eName').value=r.e.name;$('eServ').value=r.e.serv||'';$('eCal').value=Math.round(toC(r.e.cal));$('eMeal').innerHTML=opts(mealOf(r.e));open('editBack');
+  $('eName').value=r.e.name;$('eServ').value=r.e.serv||'';$('eCal').value=Math.round(toC(r.e.per!=null?r.e.per:r.e.cal/(r.e.qty||1)));$('eQty').value=fq(r.e.qty||1);$('eMeal').innerHTML=opts(mealOf(r.e));open('editBack');updTot();
  }
  else if(b.dataset.delf){const i=S.foods.findIndex(f=>f.id===b.dataset.delf);if(i<0)return;const [f]=S.foods.splice(i,1);render();save();toast('Deleted '+f.name,()=>{S.foods.splice(i,0,f)})}
  else if(b.dataset.delw){const i=S.weights.findIndex(x=>x.id===b.dataset.delw);if(i<0)return;const [x]=S.weights.splice(i,1);render();save();toast('Weight entry deleted',()=>{S.weights.splice(i,0,x)})}
@@ -612,8 +628,8 @@ document.addEventListener('click',e=>{
 });
 $('editForm').addEventListener('submit',e=>{
  e.preventDefault();const r=findEntry(editId);if(!r)return closeAll();
- const cal=inC($('eCal').value);if(!(cal>=0))return;
- r.e.name=$('eName').value.trim()||r.e.name;r.e.cal=cal;r.e.meal=$('eMeal').value;
+ const cal=inC($('eCal').value),q=getQ('eQty');if(!(cal>=0))return;
+ r.e.name=$('eName').value.trim()||r.e.name;r.e.per=cal;r.e.cal=Math.round(cal*q);if(q!==1)r.e.qty=q;else delete r.e.qty;r.e.meal=$('eMeal').value;
  const s=$('eServ').value.trim();if(s)r.e.serv=s;else delete r.e.serv;
  closeAll();render();save();toast('Entry updated');
 });
