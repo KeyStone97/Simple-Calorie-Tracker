@@ -156,6 +156,9 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid 
 .tab button svg{width:24px;height:24px}
 .tab .tr{justify-self:center;width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;margin-top:-34px;border:5px solid var(--bg);font-size:0;gap:0;box-shadow:0 4px 12px #2e9e4440}
 .tab .tr svg{width:30px;height:30px}
+#goalBack,#calBack{bottom:calc(64px + var(--sab))}
+#goalBack .sheet,#calBack .sheet{max-height:calc(100% - 24px);padding-bottom:28px}
+body:has(#goalBack:not([hidden])) .tab,body:has(#calBack:not([hidden])) .tab{z-index:10}
 .tab .tr[aria-current=page]{color:#fff}
 </style>
 <nav class="tab"><div class="in">
@@ -537,6 +540,7 @@ const ro=new ResizeObserver(drawChart);ro.observe(svg);
 
 // views
 function show(v){
+ closeAll();
  if(!['diary','foods','weight'].includes(v))v='diary';
  $('diaryV').hidden=v!=='diary';$('foodsV').hidden=v!=='foods';$('weightV').hidden=v!=='weight';
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -621,7 +625,7 @@ $('eDel').addEventListener('click',()=>{
 $('undo').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null;render();save()}$('toast').hidden=true});
 
 
-const openGoal=()=>{$('goalIn').value=Math.round(toC(S.goal));$('goalSum').textContent=fc(S.goal)+' '+CU();$('unitSum').textContent=S.unit;$('cuSum').textContent=CU();$('gwSum').textContent=S.goalKg?toU(S.goalKg).toFixed(1)+' '+S.unit:'Not set';$('gwIn').value=S.goalKg?toU(S.goalKg).toFixed(1):'';$('gwU').textContent=S.unit;document.querySelectorAll('#goalBack details').forEach(d=>d.open=false);open('goalBack')};
+const openGoal=()=>{closeAll();$('goalIn').value=Math.round(toC(S.goal));$('goalSum').textContent=fc(S.goal)+' '+CU();$('unitSum').textContent=S.unit;$('cuSum').textContent=CU();$('gwSum').textContent=S.goalKg?toU(S.goalKg).toFixed(1)+' '+S.unit:'Not set';$('gwIn').value=S.goalKg?toU(S.goalKg).toFixed(1):'';$('gwU').textContent=S.unit;document.querySelectorAll('#goalBack details').forEach(d=>d.open=false);open('goalBack')};
 $('goalTab').addEventListener('click',openGoal);
 $('goalForm').addEventListener('submit',e=>{e.preventDefault();const g=inC($('goalIn').value);if(!(g>=500&&g<=10000))return;
  const h=S.goalHist=S.goalHist||[];const t=today();
@@ -694,7 +698,7 @@ function renderCal(){
  while(dayStatus(key(c))==='ok'){s++;c.setDate(c.getDate()-1)}
  $('cStreak').textContent=s+(s===1?' day':' days');
 }
-const openCal=()=>{const d=parseKey(day);calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal();open('calBack')};
+const openCal=()=>{closeAll();const d=parseKey(day);calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal();open('calBack')};
 $('calTab').addEventListener('click',openCal);$('dayLbl').addEventListener('click',openCal);$('dayLbl').style.cursor='pointer';
 $('cPrev').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);renderCal()});
 $('cNext').addEventListener('click',()=>{calM.setMonth(calM.getMonth()+1);renderCal()});
