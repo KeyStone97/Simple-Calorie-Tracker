@@ -64,7 +64,7 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid 
  <button id="prev" aria-label="Previous day">‹</button>
  <h1 id="dayLbl">Today</h1>
  <button id="next" aria-label="Next day">›</button>
- <button class="cal" id="calBtn" aria-label="Open calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+ <span></span>
 </header>
 
 <section id="diaryV">
@@ -155,12 +155,13 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid 
 .tab button[aria-current=page]{color:var(--green)}
 .tab button svg{width:24px;height:24px}
 .tab .tr{justify-self:center;width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;margin-top:-34px;border:5px solid var(--bg);font-size:0;gap:0;box-shadow:0 4px 12px #2e9e4440}
-.tab .tr span{position:relative;width:26px;height:26px;background:linear-gradient(#fff,#fff) center/26px 3.5px no-repeat,linear-gradient(#fff,#fff) center/3.5px 26px no-repeat;font-size:0;color:transparent}
+.tab .tr svg{width:30px;height:30px}
+.tab .tr[aria-current=page]{color:#fff}
 </style>
 <nav class="tab"><div class="in">
- <button data-view="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
  <button data-view="foods"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5c-2-2-7-1.5-7 4 0 4 3 8.5 5 8.5 1 0 1.4-.5 2-.5s1 .5 2 .5c2 0 5-4.5 5-8.5 0-5.5-5-6-7-4z"/><path d="M12 7.5c0-2 1-3.5 3-4.5"/></svg>Foods</button>
- <button class="tr" id="trackBtn" aria-label="Track food"><span>+</span>Track</button>
+ <button id="calTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+ <button class="tr" data-view="diary" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
  <button data-view="weight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a5 5 0 0 1 8 0"/><path d="M12 10l1.5-2"/></svg>Weight</button>
  <button id="goalTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
 </div></nav>
@@ -619,7 +620,7 @@ $('eDel').addEventListener('click',()=>{
 });
 $('undo').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null;render();save()}$('toast').hidden=true});
 
-$('trackBtn').addEventListener('click',()=>openAdd());
+
 const openGoal=()=>{$('goalIn').value=Math.round(toC(S.goal));$('goalSum').textContent=fc(S.goal)+' '+CU();$('unitSum').textContent=S.unit;$('cuSum').textContent=CU();$('gwSum').textContent=S.goalKg?toU(S.goalKg).toFixed(1)+' '+S.unit:'Not set';$('gwIn').value=S.goalKg?toU(S.goalKg).toFixed(1):'';$('gwU').textContent=S.unit;document.querySelectorAll('#goalBack details').forEach(d=>d.open=false);open('goalBack')};
 $('goalTab').addEventListener('click',openGoal);
 $('goalForm').addEventListener('submit',e=>{e.preventDefault();const g=inC($('goalIn').value);if(!(g>=500&&g<=10000))return;
@@ -694,7 +695,7 @@ function renderCal(){
  $('cStreak').textContent=s+(s===1?' day':' days');
 }
 const openCal=()=>{const d=parseKey(day);calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal();open('calBack')};
-$('calBtn').addEventListener('click',openCal);$('dayLbl').addEventListener('click',openCal);$('dayLbl').style.cursor='pointer';
+$('calTab').addEventListener('click',openCal);$('dayLbl').addEventListener('click',openCal);$('dayLbl').style.cursor='pointer';
 $('cPrev').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);renderCal()});
 $('cNext').addEventListener('click',()=>{calM.setMonth(calM.getMonth()+1);renderCal()});
 $('cGrid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b||b.disabled)return;day=b.dataset.day;closeAll();location.hash='';show('diary');render()});
